@@ -1,0 +1,92 @@
+{
+  "window": [
+    "2008-01-01",
+    "2013-12-31"
+  ],
+  "tenors": [
+    30,
+    60,
+    90,
+    120,
+    150,
+    180
+  ],
+  "train0": 504,
+  "refit_every": 21,
+  "embargo": 5,
+  "cap": 2.0,
+  "binary_gate": {
+    "name": "binary gate (post-warmup window, matched to PCA)",
+    "n": 931,
+    "sharpe": 1.0907695480421795,
+    "sortino": 1.241932437554364,
+    "calmar": 1.1090415691029152,
+    "cagr": 0.13642645486378435,
+    "ann_vol": 0.12440699238179452,
+    "maxdd": -0.12301293176425965,
+    "uw_days": 170,
+    "hit": 0.5574650912996778,
+    "pf": 1.2150596101063205,
+    "skew": -1.0509618521469948,
+    "kurt": 3.676275527080773,
+    "final_equity": 1.6039631148786873
+  },
+  "pca_slope_scaled_gate": {
+    "name": "PCA slope-scaled gate",
+    "n": 931,
+    "sharpe": 1.6273157027958907,
+    "sortino": 1.4598539739292584,
+    "calmar": 2.207009056170592,
+    "cagr": 0.19539459653985314,
+    "ann_vol": 0.1136908812061843,
+    "maxdd": -0.08853366323692602,
+    "uw_days": 301,
+    "hit": 0.3050483351235231,
+    "pf": 1.5283129181352955,
+    "skew": -0.3774277715967467,
+    "kurt": 7.836919902250662,
+    "final_equity": 1.9335755632744736
+  },
+  "pca_hac_tstat": 3.2213046822768607,
+  "pca_fragility": {
+    "minus_top1": 1.5689201857470896,
+    "minus_top3": 1.4561847746175574,
+    "minus_top5": 1.3503993701244008,
+    "minus_top10": 1.0842513312885511
+  },
+  "pca_split_sample": {
+    "first_half": {
+      "name": "first half",
+      "n": 465,
+      "sharpe": 1.8009537893727987,
+      "sortino": 1.7206166230097537,
+      "calmar": 2.467749238543379,
+      "cagr": 0.21847888003838012,
+      "ann_vol": 0.11333468932351136,
+      "maxdd": -0.08853366323692602,
+      "uw_days": 65,
+      "hit": 0.37849462365591396,
+      "pf": 1.5687420149219997,
+      "skew": -0.36100479610083164,
+      "kurt": 7.39274207764945,
+      "final_equity": 1.4399740106557195
+    },
+    "second_half": {
+      "name": "second half",
+      "n": 466,
+      "sharpe": 1.4553069732942192,
+      "sortino": 1.2371576297438318,
+      "calmar": 2.213842107159801,
+      "cagr": 0.17279578490170278,
+      "ann_vol": 0.11403254678990785,
+      "maxdd": -0.07805244300976244,
+      "uw_days": 301,
+      "hit": 0.2317596566523605,
+      "pf": 1.4859200701453568,
+      "skew": -0.39445392068975205,
+      "kurt": 8.366749150894433,
+      "final_equity": 1.342785042623082
+    }
+  },
+  "caveat": "single untuned specification (tenors/cap/refit cadence chosen once, not swept); no multiplicity-adjusted DSR was computed for it unlike the flagship strategy's 22-variant deflated Sharpe -- read this as a proof of concept on a narrow ~6-year window, not a validated headline result"
+}

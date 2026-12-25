@@ -15,30 +15,22 @@ __pycache__/
 .env
 .envrc
 secrets/
-.claude/settings.local.json
-
-# private AI-workflow docs (handoffs, plans, checkpoints); never publish
+.claude/
 ai/
-improvement-plan.md
-v1-writeup.md
 
 **/_build/
 report/*.pdf
-!report/FINDINGS.pdf
 !report/risk_tearsheet.pdf
 
 .DS_Store
 .idea/
 .vscode/
 
-# nested old published git mirror (superseded by this repo's history)
 repo/
 *.egg-info/
 
-# NOTE: analysis/figures/*.png ARE committed (deliverable figures referenced by FINDINGS.md)
+# committable public-data dashboard curves (VIX/VIXY/SPY-derived only)
+!results/strategy_curves.csv
 
-# committable, ToS-clean dashboard curves (public VIX/VIXY/SPY-derived only)
-!analysis/strategy_curves.csv
-
-# committable, ToS-clean live paper-trade log (public VIX/VIX3M/VIXY-derived only)
-!analysis/paper_log.csv
+# committable public-data paper-signal log (VIX/VIX3M/VIXY-derived only)
+!results/paper_log.csv

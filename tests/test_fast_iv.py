@@ -1,19 +1,13 @@
-"""Validates the vectorized Newton-Raphson IV solver (features/fast_iv.py) against
-features.gex's existing scalar Brent solver, on synthetic contracts (data-free CI). This is a
-performance rewrite of the SAME equation, not a new model, so the bar is numerical agreement
-with the validated scalar version, not a leakage test (no causal/time-series structure here).
+"""Validates the vectorized bisection IV solver (``spyvol.features.fast_iv``) against
+``spyvol.features.gex``'s existing scalar Brent solver, on synthetic contracts (data-free CI).
 """
 from __future__ import annotations
-
-import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from features.gex import GexConfig, compute_contract_greeks  # noqa: E402
-from features.fast_iv import compute_contract_greeks_fast  # noqa: E402
+from spyvol.features.fast_iv import compute_contract_greeks_fast
+from spyvol.features.gex import GexConfig, bs_price, compute_contract_greeks
 
 
 def _synthetic_contracts(n: int = 500, seed: int = 0) -> pd.DataFrame:
@@ -35,7 +29,6 @@ def _synthetic_contracts(n: int = 500, seed: int = 0) -> pd.DataFrame:
     is_call = rng.random(n) < 0.5
     T = dte_days / 365.0
 
-    from features.gex import bs_price
     price = np.array([bs_price(spot[i], strike[i], T[i], r[i], true_sigma[i], q[i], is_call[i])
                       for i in range(n)])
 

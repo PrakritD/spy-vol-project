@@ -1,4 +1,4 @@
-"""Data-free unit tests for analysis/risk_tearsheet.py.
+"""Data-free unit tests for src/spyvol/carry/risk_tearsheet.py.
 
 Covers the Cornish-Fisher expansion against its known closed-form reduction (skew=0,
 kurtosis=0 collapses to the plain Gaussian z-score) and the VaR/ES ordering invariant
@@ -7,16 +7,14 @@ synthetic data and on the repo's own committed daily-return series when availabl
 """
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-import risk_tearsheet as RT  # noqa: E402
+from spyvol.carry import risk_tearsheet as RT
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-EQUITY_PATH = REPO_ROOT / "analysis" / "strategy_equity.parquet"
+EQUITY_PATH = REPO_ROOT / "results" / "strategy_equity.parquet"
 
 
 def test_cornish_fisher_reduces_to_gaussian_at_zero_skew_kurtosis():

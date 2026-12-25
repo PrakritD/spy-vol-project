@@ -1,91 +1,59 @@
-# Architecture and design notes
+# Architecture
 
-How the repo is put together, and why. The short version: one strategy (`STRATEGY.md`) and three
-investigations (`RESEARCH.md`, `docs/CROWDING.md`), each backed by scripts in
-`analysis/` that run in isolation, with the no-lookahead property enforced by an executable test
-rather than by convention.
+Each study is a small package of standalone scripts. A script reads fetched data, writes one JSON file to `results/`, and the docs quote that file.
 
 ## Layout
 
 ```
-analysis/strategy_two_sleeve.py   the STRATEGY backtest: signals -> contango-filtered carry
-                                  -> ladder/attribution/ablation -> robustness -> strategy_results.json
-analysis/phase1_deep_history.py   the RESEARCH deep-history DM-on-CRPS test, per regime block
-analysis/phase1_robustness.py     gamma-vs-DIX + richer-VIX confound decomposition
-analysis/phase0_gonogo.py         21-month OPRA sub-study (level claim)
-analysis/phase05_reframe.py       21-month sub-study (path/dynamics/tails/regime)
-analysis/phase05b_profile.py      21-month sub-study (by-strike profile shape)
-analysis/phase2_learned_flip.py   growth probe: daily gamma->RV is linear, not a threshold
-analysis/rvutil.py                vendored Yang-Zhang RV helper (so analysis/ has no features/ dep)
-analysis/make_figure*.py          figures; make_figure_deep.py has stats inline (no data needed),
-                                  make_figure_strategy.py reads strategy_equity.parquet + _results.json
+src/spyvol/
+  _stats.py       CRPS, Newey-West, Diebold-Mariano, Clark-West, walk-forward and bootstrap helpers
+  carry/          the strategy: backtest.py is the engine; the rest are robustness checks and forward.py
+  gamma/          does dealer gamma add to VIX? deep_* use 15 years of free data, opra_* the 21-month options sample
+  forecasting/    HAR and HAR+VIX against gradient boosting and a small neural network
+  futures/        the same rule on real VIX futures; term_pca_oos.py is the pre-registered test
+  crowding/       congestion model and its pre-registered tests
+  figures/        one script per figure
+  features/       options decode, implied vol, GEX, skew, crowding
+  ingest/         data fetchers; only databento_pull.py can cost money
+results/          committed JSON, curves and figures
+tests/            runs without data; includes the look-ahead gates
+ledger.jsonl      ideas logged before their results were read, from 2026-12-25 on
 ```
 
-`features/`, `ingest/`, `configs/` hold feature engineering and the Databento OPRA pull. The
-21-month options sub-study in `RESEARCH.md` (the signed by-strike gamma profile) uses them; the
-strategy and deep-history code do not import from them.
+The 21-month OPRA options sub-study uses `src/spyvol/features/`, `src/spyvol/ingest/`, and `configs/`. The deep-history gamma and strategy scripts read free-data pulls directly.
 
 ## No-lookahead invariants
 
-The project is fiction if the target leaks. Every predictor at `t` uses only information available
-by the close of `t`; same-day sources (VIX close, GEX) are `shift(1)`-ed, and gamma is lagged one
-trading day for OCC's T-1 open interest. The enforcement is a property test
-(`tests/test_strategy.py::test_no_lookahead_end_to_end`): perturb raw inputs strictly in the
-future, assert earlier positions and cumulative P&L are byte-identical. Walk-forward models get
-the same treatment (`test_ml_sizing_is_causal_and_lagged`). Do not relax these tests.
+Every predictor at `t` uses only information available at or before the close of `t`: same-day series (VIX close, GEX) enter with `shift(1)`, gamma is lagged for OCC's T-1 open interest, and FINRA short interest enters at settlement + 15 calendar days plus `shift(1)`.
+
+Enforcement is executable in CI (`tests/test_strategy.py`, `tests/test_forecast_bench.py`, `tests/test_crowding.py`, `tests/test_vix_futures_curve.py`, `tests/test_vix_futures_term_pca.py`): raw inputs are perturbed strictly in the future tail and all earlier positions/predictions must remain byte-identical, paired with injected-peek positive controls confirming the gate fires when look-ahead is introduced.
 
 ## GEX dealer convention
 
-`features/gex.run` follows the practitioner simplification: dealers long calls, short puts, so
-`gex_net = gex_calls - gex_puts`. State this in any report; it is not a universal convention.
+`src/spyvol/features/gex.py` uses the standard practitioner convention (dealers long calls, short puts): `gex_net = gex_calls - gex_puts`.
 
 ## Data ingest
 
-Free data comes in two trees:
+Raw data lives outside git under `data/`:
 
-- **Main strategy inputs** (STRATEGY.md + RESEARCH.md deep history): `make deep` /
-  `python -m ingest.deep_pull` fetches yfinance SPY/VIXY/VXX/SVXY/UVXY and VIX3M/VIX9D/VVIX
-  (CBOE CDN fallback) into `data/raw/deep/`, FRED `DGS3MO` into
-  `data/raw/fred/dgs3mo_deep.parquet`, CBOE `VIX_History.csv` into `data/raw/cboe_vix.csv`, and
-  SqueezeMetrics DIX/GEX into `data/raw/squeeze_dix.csv` (personal-use fetch; if it fails,
-  download manually from squeezemetrics.com/monitor/dix). Every file's rows/dates/sha256 land in
-  `data/raw/deep_manifest.json`. The default `--end` is pinned to the committed-results vintage;
-  `--check` validates VIXY's split-adjusted series against VXX.
-- **21-month sub-study tree**: `ingest/yfinance_pull.py` + `ingest/fred_pull.py` write to
-  `data/raw/yfinance/` and `data/raw/fred/`, driven by `configs/free_pulls.yaml`.
+- **Deep-history inputs** (`STRATEGY.md`, `GAMMA.md`): `make deep` / `python -m spyvol.ingest.deep_pull` downloads yfinance SPY/VIXY/VXX/SVXY/UVXY and VIX3M/VIX9D/VVIX (with CBOE CDN fallback) into `data/raw/deep/`, FRED `DGS3MO` into `data/raw/fred/dgs3mo_deep.parquet`, CBOE `VIX_History.csv` into `data/raw/cboe_vix.csv`, and SqueezeMetrics DIX/GEX into `data/raw/squeeze_dix.csv`. File row counts, date spans, and sha256 hashes are written to `data/raw/deep_manifest.json`. Default `--end` pins the vintage behind committed results; `--check` cross-validates VIXY splits against VXX.
+- **FINRA short interest** (`docs/CROWDING.md`): `make short-interest` / `python -m spyvol.ingest.short_interest_pull` writes biweekly short interest and split history to `data/raw/short_interest/`.
+- **VIX futures** (`docs/FUTURES.md`): `make futures-data` runs `ingest/vix_futures_pull.py` (2008–2013 archive) and `ingest/vix_futures_modern.py` (CBOE files from 2013 on).
+- **21-month OPRA sub-study**: `src/spyvol/ingest/yfinance_pull.py` and `src/spyvol/ingest/fred_pull.py` read `configs/free_pulls.yaml`.
 
 ### Two-stage Databento OPRA pull
 
-Naive `OPRA.PILLAR.statistics SPY.OPT parent` is far too expensive. The pipeline filters the
-contract universe first, then pulls statistics against only the kept instrument_ids:
+Pulling full `OPRA.PILLAR/statistics` for `SPY.OPT` directly is prohibitively expensive, so the pipeline filters contracts first:
 
-1. **Stage 1** (`make data` / `databento_pull --confirm`): pull `OPRA.PILLAR/definition` for
-   `SPY.OPT` (cheap) and `ARCX.PILLAR/tbbo` for SPY equity (tbbo = trade + BBO snapshot at trade
-   time, ~10x cheaper than mbp-1 for SPY 2023→2026).
-2. **Build id list** (`python -m ingest.build_id_list configs/databento_pulls.yaml`): join
-   definitions against daily SPY spot, filter to live contracts within ±20% moneyness,
-   DTE ∈ [7, 60], monthly expiries only (3rd Friday, where dealer OI concentrates; cuts ~80% of
-   contract count to fit the free credit). Per-month id-list chunks land in
-   `data/interim/id_list_chunks/*.json`.
-3. **Stage 2** (`python -m ingest.databento_pull --quote-stage2` then `--confirm-stage2`): submit
-   one filtered-statistics job per (month, chunk) using `stype_in=instrument_id`. Total ~$94.74
-   for 2024-08 → 2026-04.
+1. **Stage 1** (`make data` / `python -m spyvol.ingest.databento_pull --confirm`): pull `OPRA.PILLAR/definition` for `SPY.OPT` and `ARCX.PILLAR/tbbo` for SPY equity.
+2. **Build id list** (`python -m spyvol.ingest.build_id_list configs/databento_pulls.yaml`): join definitions to daily SPY spot and keep monthly (3rd-Friday) contracts within ±20% moneyness and DTE in `[7, 60]`, writing monthly chunks to `data/interim/id_list_chunks/*.json`.
+3. **Stage 2** (`--quote-stage2` then `--confirm-stage2`): submit filtered `statistics` jobs by `instrument_id`. Total spend: ~$94.74 for 2024-08 to 2026-04.
 
-`data/raw/manifest.json` records every batch job (job_id, sha256, dates, sample-vs-full). Resume
-an in-flight job without re-charging via
-`python -m ingest.databento_pull --resume <JOB_ID> --name <hint>`.
+`data/raw/manifest.json` logs every batch job (`job_id`, sha256, dates); in-flight jobs resume via `--resume <JOB_ID> --name <hint>`.
 
 ## Design principles
 
-- **Test the cheapest kill-switch first.** Before spending on data or models, check whether a
-  free baseline already answers the question (here: GEX never beat free VIX, so nothing expensive
-  should have been built on GEX alone).
-- **Signal before strategy.** No strategy is built or headlined until the underlying signal is
-  established with proper inference.
-- **At small N, spend on inductive bias and inference, not model count.** Six models the sample
-  cannot distinguish are wasted effort.
-- **One pinned config; every number reconciled to the artifact that produced it.** Docs quote
-  `strategy_results.json`, never a remembered run.
-
-The extension roadmap (continuous roll/slope sizing, forward-VRP conditioning, a convex left-tail
-floor) and the dead-ends (gamma/DIX timing, naive vol-targeting) live in `STRATEGY.md` §7.
+- **De-risk the cheapest kill-switch first.** Check free baselines before paying for options data or building complex models.
+- **Validate the signal before the strategy.** Establish out-of-sample forecast skill with proper inference before testing portfolio rules.
+- **Spend complexity on inference at small N.** On ~3,700 daily observations, inductive bias and statistical tests matter more than model count.
+- **Reconcile every quoted number to a committed artifact.** Docs quote `results/*_results.json` directly.

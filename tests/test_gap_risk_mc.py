@@ -1,4 +1,4 @@
-"""Data-free tests for the gap-risk regime-conditional bootstrap (analysis/gap_risk_mc.py).
+"""Data-free tests for the gap-risk regime-conditional bootstrap (src/spyvol/carry/gap_risk_mc.py).
 
 Mirrors test_fast_iv.py's convention of validating a numerical method on synthetic inputs
 before trusting it on real data, and test_vix_futures_term_pca.py's convention of testing
@@ -9,13 +9,9 @@ metrics/aggregation functions, which take plain arrays.
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-import gap_risk_mc as G  # noqa: E402
+from spyvol.carry import gap_risk_mc as G
 
 
 def test_stationary_bootstrap_indices_shape_and_range():

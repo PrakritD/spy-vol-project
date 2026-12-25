@@ -1,13 +1,9 @@
 """paper_log.py append logic: idempotent on repeated calls for the same date."""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-import paper_log as P  # noqa: E402
+from spyvol.carry import paper_log as P
 
 
 def test_append_row_is_idempotent(tmp_path):

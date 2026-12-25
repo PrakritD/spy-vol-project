@@ -13,14 +13,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: Install (the same editable install a user runs; no licensed data needed)
+          python-version: "3.12"
+      - name: Install (editable install; no licensed data needed)
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
       - name: Lint
-        run: ruff check analysis tests
-      - name: Test (data-free; the no-lookahead gate runs on synthetic panels)
+        run: ruff check src tests
+      - name: Test (data-free; no-lookahead gates run on synthetic panels)
         run: pytest -q
 
   notebook:
@@ -29,8 +29,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: Install (adds nbconvert; the notebook reads only committed artifacts, no data pull)
+          python-version: "3.12"
+      - name: Install (adds nbconvert; notebook reads only committed artifacts)
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,notebook]"

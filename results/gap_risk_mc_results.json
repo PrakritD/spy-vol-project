@@ -1,0 +1,90 @@
+{
+  "method": "Single-series Politis-Romano stationary bootstrap (geometric block lengths, wrap-around) over the carry sleeve's own historical (date, return, inmkt) sequence; blocks are contiguous historical stretches, so each resampled block keeps its historical return and contango-gate regime label paired.",
+  "caveat": "Bootstrap paths scramble the ordering of historical blocks, so resampled maxDD draws measure the dispersion of the carry sleeve's own drawdown risk under exchangeable-block resampling of its own history, not a forecast of the next realized drawdown.",
+  "data": {
+    "source": "results/strategy_equity.parquet",
+    "columns": [
+      "carry",
+      "inmkt"
+    ],
+    "n_days": 3791,
+    "start": "2011-05-03",
+    "end": "2026-05-29"
+  },
+  "seed": 7,
+  "point_estimate": {
+    "sharpe": 0.7172512045697987,
+    "maxdd": -0.15390374833613724,
+    "cagr": 0.08140106221428964,
+    "calmar": 0.5289088998437105,
+    "inmkt_fraction": 0.9219203376417832
+  },
+  "main": {
+    "mean_block_days": 90,
+    "n_draws": 5000,
+    "maxdd_ci95": [
+      -0.28985927767276926,
+      -0.12372627750166268
+    ],
+    "maxdd_median": -0.1777599496066346,
+    "maxdd_mean": -0.1853068699705149,
+    "sharpe_ci95": [
+      0.3402178184151101,
+      1.1123241810115512
+    ],
+    "calmar_ci95": [
+      0.1365792587684934,
+      0.970651459816342
+    ],
+    "mean_inmkt_fraction": 0.9217197045634397,
+    "p_maxdd_worse_than_-20pct": 0.3058,
+    "p_maxdd_worse_than_-25pct": 0.0842,
+    "p_maxdd_worse_than_-30pct": 0.0168
+  },
+  "sensitivity": {
+    "30": {
+      "mean_block_days": 30,
+      "n_draws": 5000,
+      "maxdd_ci95": [
+        -0.34751240246844156,
+        -0.12984629430540381
+      ],
+      "maxdd_median": -0.19834708589872105,
+      "maxdd_mean": -0.2083666141775093,
+      "sharpe_ci95": [
+        0.28066530102589643,
+        1.1627847283313129
+      ],
+      "calmar_ci95": [
+        0.09186602160650166,
+        0.9581347042720264
+      ],
+      "mean_inmkt_fraction": 0.9222290688472699,
+      "p_maxdd_worse_than_-20pct": 0.4866,
+      "p_maxdd_worse_than_-25pct": 0.1914,
+      "p_maxdd_worse_than_-30pct": 0.0666
+    },
+    "180": {
+      "mean_block_days": 180,
+      "n_draws": 5000,
+      "maxdd_ci95": [
+        -0.26046169367287036,
+        -0.12107174868206576
+      ],
+      "maxdd_median": -0.16481506572103227,
+      "maxdd_mean": -0.17222790908834848,
+      "sharpe_ci95": [
+        0.36885705121598855,
+        1.072190872961294
+      ],
+      "calmar_ci95": [
+        0.17001789249961316,
+        0.9417677389098998
+      ],
+      "mean_inmkt_fraction": 0.9213253495120022,
+      "p_maxdd_worse_than_-20pct": 0.2034,
+      "p_maxdd_worse_than_-25pct": 0.0356,
+      "p_maxdd_worse_than_-30pct": 0.005
+    }
+  }
+}

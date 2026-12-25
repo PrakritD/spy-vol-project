@@ -1,78 +1,96 @@
 PY ?= python
 
-.PHONY: install test lint strategy research findings forecast crowding figures notebook all clean \
-        deep quote sample data short-interest log research-pdf
+.DEFAULT_GOAL := help
 
-# ---------------------------------------------------------------- v2 deliverables ----
+.PHONY: help install test lint strategy robustness gamma forecast futures crowding forward figures \
+        notebook all clean deep futures-data short-interest quote sample data
+
+help:                            ## list targets (spyvol's uniform entry point)
+	@grep -E '^[a-zA-Z_-]+:.*## .*$$' $(MAKEFILE_LIST) | sort | \
+		awk 'BEGIN {FS = ":.*## "}; {printf "  %-16s %s\n", $$1, $$2}'
+
+# ---------------------------------------------------------------- studies ----
 install:                        ## editable install + dev tools (pytest, ruff)
 	pip install -e ".[dev]"
 
 test:                           ## data-free test suite (the no-lookahead gate runs on synthetic panels)
 	$(PY) -m pytest -q
 
-lint:                           ## ruff over the live v2 code
-	$(PY) -m ruff check analysis tests
+lint:                           ## ruff over src and tests
+	$(PY) -m ruff check src tests
 
-strategy:                       ## STRATEGY.md: VRP-carry backtest + robustness -> analysis/strategy_results.json
-	$(PY) analysis/strategy_two_sleeve.py
+strategy:                       ## STRATEGY.md: VRP-carry backtest + robustness -> results/strategy_results.json
+	$(PY) -m spyvol.carry.backtest
 
-research:                       ## RESEARCH.md: gamma study + ML forecasting benchmark
-	$(PY) analysis/phase1_deep_history.py
-	$(PY) analysis/phase1_robustness.py
-	$(PY) analysis/forecast_bench.py
+robustness:                     ## docs/ROBUSTNESS.md and STRATEGY.md section 5 (needs `make strategy` first)
+	$(PY) -m spyvol.carry.execution_lag
+	$(PY) -m spyvol.carry.factor_regression
+	$(PY) -m spyvol.carry.drawdown_inference
+	$(PY) -m spyvol.carry.gap_risk_mc
+	$(PY) -m spyvol.carry.capacity
+	$(PY) -m spyvol.carry.cross_vehicle
+	$(PY) -m spyvol.carry.risk_tearsheet
 
-findings:                       ## alias: the gamma half of RESEARCH.md only
-	$(PY) analysis/phase1_deep_history.py
-	$(PY) analysis/phase1_robustness.py
+gamma:                          ## docs/GAMMA.md: does dealer gamma add to VIX?
+	$(PY) -m spyvol.gamma.deep_history
+	$(PY) -m spyvol.gamma.deep_robustness
 
-forecast:                       ## alias: the ML benchmark half -> analysis/forecast_bench_results.json
-	$(PY) analysis/forecast_bench.py
+futures:                        ## docs/FUTURES.md: the rule on VIX futures + the pre-registered sizing test
+	$(PY) -m spyvol.futures.curve
+	$(PY) -m spyvol.futures.term_pca
+	$(PY) -m spyvol.futures.term_pca_oos
+	$(PY) -m spyvol.futures.tail_floor_demo
+
+forward:                        ## score the frozen rule on 2026-06-01..2026-12-24
+	$(PY) -m spyvol.carry.forward
+
+forecast:                       ## docs/FORECASTING.md: ML benchmark -> results/forecast_bench_results.json
+	$(PY) -m spyvol.forecasting.benchmark
 
 crowding:                       ## docs/CROWDING.md: closed-form crowding model + the pre-registered P1-P4 tests
-	$(PY) analysis/crowding_model.py
-	$(PY) analysis/crowding_test.py
+	$(PY) -m spyvol.crowding.model
+	$(PY) -m spyvol.crowding.hypothesis_tests
 
-figures:                        ## regenerate every committed figure
-	$(PY) analysis/make_figure_deep.py
-	$(PY) analysis/make_figure_strategy.py
-	$(PY) analysis/make_figure_forecast.py
+figures:                        ## regenerate committed figures
+	$(PY) -m spyvol.figures.deep_history
+	$(PY) -m spyvol.figures.strategy
+	$(PY) -m spyvol.figures.forecast
+	$(PY) -m spyvol.figures.tearsheet
+	$(PY) -m spyvol.figures.term_pca
 
 notebook:                       ## execute the narrative walkthrough in-place (embeds outputs)
 	$(PY) -m nbconvert --to notebook --execute --inplace notebooks/strategy_walkthrough.ipynb
 
-research-pdf:                   ## render RESEARCH.md -> report/RESEARCH.pdf (pandoc + LaTeX)
-	mkdir -p report
-	pandoc RESEARCH.md -o report/RESEARCH.pdf \
-		--pdf-engine=xelatex --toc -V geometry:margin=1in -V fontsize=11pt -V colorlinks=true \
-		-V mainfont="Arial Unicode MS" --include-in-header=report/findings_pdf_header.tex
 
-all: research strategy crowding figures notebook test   ## regenerate the whole v2 deliverable from scratch
+all: strategy robustness gamma forecast futures crowding figures notebook test   ## regenerate everything (after the data targets)
 
-log:                             ## append today's close to the live paper-trade log (idempotent)
-	$(PY) analysis/paper_log.py
 
 # ---------------------------------------------------------------- data ingest ----
 # (free data is fetched, not committed; the 21-month OPRA sub-study used the Databento flow below)
-deep:                           ## free deep-history inputs behind STRATEGY.md/RESEARCH.md (no charge)
-	$(PY) -m ingest.deep_pull
-	$(PY) -m ingest.deep_pull --check
+deep:                           ## free deep-history inputs behind STRATEGY.md, GAMMA.md and FORECASTING.md (no charge)
+	$(PY) -m spyvol.ingest.deep_pull
+	$(PY) -m spyvol.ingest.deep_pull --check
+
+futures-data:                   ## free CBOE VIX futures behind docs/FUTURES.md (no charge)
+	$(PY) -m spyvol.ingest.vix_futures_pull
+	$(PY) -m spyvol.ingest.vix_futures_modern
 
 short-interest:                 ## free FINRA short interest + ETP splits behind docs/CROWDING.md (no charge)
-	$(PY) -m ingest.short_interest_pull
-	$(PY) -m ingest.short_interest_pull --check
+	$(PY) -m spyvol.ingest.short_interest_pull
+	$(PY) -m spyvol.ingest.short_interest_pull --check
 
 quote:                        ## dry-run Databento cost estimate (no charge)
-	$(PY) -m ingest.databento_pull --quote configs/databento_pulls.yaml
+	$(PY) -m spyvol.ingest.databento_pull --quote configs/databento_pulls.yaml
 
 sample:                         ## small sample pull (small charge — verify quote first)
-	$(PY) -m ingest.databento_pull --sample configs/databento_pulls.yaml
-	$(PY) -m ingest.yfinance_pull configs/free_pulls.yaml
-	$(PY) -m ingest.fred_pull configs/free_pulls.yaml
+	$(PY) -m spyvol.ingest.databento_pull --sample configs/databento_pulls.yaml
+	$(PY) -m spyvol.ingest.yfinance_pull configs/free_pulls.yaml
+	$(PY) -m spyvol.ingest.fred_pull configs/free_pulls.yaml
 
 data:                           ## full pull (real charge — verify quote first)
-	$(PY) -m ingest.databento_pull --confirm configs/databento_pulls.yaml
-	$(PY) -m ingest.yfinance_pull configs/free_pulls.yaml
-	$(PY) -m ingest.fred_pull configs/free_pulls.yaml
+	$(PY) -m spyvol.ingest.databento_pull --confirm configs/databento_pulls.yaml
+	$(PY) -m spyvol.ingest.yfinance_pull configs/free_pulls.yaml
+	$(PY) -m spyvol.ingest.fred_pull configs/free_pulls.yaml
 
 clean:
-	rm -rf data/interim/* __pycache__ analysis/__pycache__ tests/__pycache__ .pytest_cache .ruff_cache
+	rm -rf data/interim/* __pycache__ src/spyvol/__pycache__ src/spyvol/*/__pycache__ tests/__pycache__ .pytest_cache .ruff_cache

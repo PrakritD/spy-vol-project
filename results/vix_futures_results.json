@@ -1,0 +1,56 @@
+{
+  "window": [
+    "2008-01-01",
+    "2013-12-31"
+  ],
+  "vixy_vs_futures_corr_2011_overlap": 0.9612181588356387,
+  "constant_maturity_short": {
+    "name": "VX constant-maturity short (2008-2013, no borrow)",
+    "n": 1511,
+    "sharpe": 1.0878783963507914,
+    "sortino": 1.206471971491629,
+    "calmar": 1.035728766038599,
+    "cagr": 0.12331273058489445,
+    "ann_vol": 0.11278595575267172,
+    "maxdd": -0.11905890289842436,
+    "uw_days": 251,
+    "hit": 0.5069490403706155,
+    "pf": 1.223038324942988,
+    "skew": -1.0026546555806162,
+    "kurt": 4.0695783941674435,
+    "final_equity": 2.0081848449498114
+  },
+  "vixy_same_window": {
+    "name": "VIXY (2011-2013 subset, no 2008-2010 data)",
+    "n": 752,
+    "sharpe": 1.1297275532133901,
+    "sortino": 1.3927945927941419,
+    "calmar": 1.4556412794757563,
+    "cagr": 0.13032616971890731,
+    "ann_vol": 0.11425873496388379,
+    "maxdd": -0.08953179025387614,
+    "uw_days": 133,
+    "hit": 0.535904255319149,
+    "pf": 1.2203140668393238,
+    "skew": -0.6461557277706913,
+    "kurt": 2.539245661992298,
+    "final_equity": 1.441341341372231
+  },
+  "constant_maturity_short_matched_to_vixy_dates": {
+    "name": "VX constant-maturity short (2011-2013, matched to VIXY dates)",
+    "n": 752,
+    "sharpe": 0.8502950494898149,
+    "sortino": 0.9941011822944023,
+    "calmar": 0.9543334884917993,
+    "cagr": 0.10595245973140455,
+    "ann_vol": 0.12816604948590063,
+    "maxdd": -0.11102246857002651,
+    "uw_days": 182,
+    "hit": 0.5425531914893617,
+    "pf": 1.1639790985724305,
+    "skew": -0.920300281903734,
+    "kurt": 3.5033626745280366,
+    "final_equity": 1.3505639312973918
+  },
+  "coverage_note": "free CBOE per-contract archive; gap-free/full-year/correctly-scaled only 2008-01..2013-12 -- see ingest/vix_futures_pull.py"
+}

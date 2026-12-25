@@ -2,259 +2,129 @@
 
 ## Abstract
 
-`STRATEGY.md` attributes the strategy's drawdown edge to the contango gate flattening the book
-before a volatility spike arrives. That is a description of what happens, not an account of why the
-spike is violent when it comes. This chapter proposes one, derives predictions from it, and tests
-them.
+The contango filter in `STRATEGY.md` cuts drawdowns by stepping out when `VIX >= VIX3M`, but it does not explain why volatility spikes accelerate once they start. This study models short-volatility unwinds as a congestion game, derives four testable predictions, and checks them against public short-interest data.
 
-The model treats short volatility as a congestion game. Leveraged and inverse volatility ETPs must
-buy vega when volatility rises, discretionary carry traders are forced to cover into the same move,
-and with linear price impact the two demands close a feedback loop with amplification
-`m = 1/(1 - λK)` in aggregate constrained exposure `K`. Each trader internalises their own tail loss
-but not their contribution to `λK`, so within the model the Nash equilibrium sits above the social
-optimum, by 1.18 to 1.77 across the parameter sweep. That wedge follows from `m'(x) > 0` rather than
-from any particular calibration.
+In the model, leveraged/inverse volatility ETPs must buy vega as volatility rises while margin-constrained carry traders cover into the same move. Under linear price impact `λ` and aggregate constrained exposure `K`, shocks amplify by `m(K) = 1 / (1 − λK)`. Individual traders bear their own tail loss without pricing their contribution to `λK`, pushing the Nash equilibrium 1.18x to 1.77x above the social optimum across the calibrated parameter sweep (a direct consequence of `m'(x) > 0`).
 
-Four predictions were pre-registered in [`CROWDING-PREREG.md`](CROWDING-PREREG.md), committed and
-pushed before the test code existed. On 2,073 days of FINRA short interest, two are falsified
-outright: tail asymmetry (P = 0.477) and premium thinning (HAC t = −0.20). The other two,
-amplification and sizing value, pass on the pre-registered primary measure and reverse sign on the
-other two measures of the same construct, which is specification dependence rather than support. A
-post-hoc diagnostic suggests why: the ADV denominator alone, with no short interest in it,
-reproduces the amplification result at HAC t = −2.59. That diagnostic is labelled and excluded from
-the recorded outcomes.
+Four empirical predictions were pre-registered in [`CROWDING-PREREG.md`](CROWDING-PREREG.md) and pushed before `crowding/hypothesis_tests.py` was written. Across 2,073 post-deleverage trading days of biweekly FINRA short interest (2018-03-01 to 2026-05-29):
+- **P2 (tail asymmetry)** and **P3 (premium thinning)** failed outright (P = 0.477, with crowded drawdowns shallower at −9.3% vs −13.1%; P3 HAC t = −0.20).
+- **P1 (amplification)** and **P4 (sizing value)** passed on the ADV-scaled primary measure `c2` (P1 HAC t = −2.22; P4 ΔmaxDD +1.3%, ΔCalmar +0.023) but flipped sign on dollar crowding `c1` (P1 HAC t = +4.74) and net crowding `c3` (+4.57).
+- Because `c2` differs from `c1`/`c3` only by the `1/ADV$` denominator, I ran a post-hoc placebo substituting `1/ADV$` with zero short-interest data. It reproduced P1 at HAC t = −2.59 (correlation 0.70 with `c2`). Per prereg §9.4, this diagnostic is excluded from the official pass/fail tally, but it shows the P1 pass is a market-depth effect, not crowding.
 
-The measure is not a VIX echo, unlike gamma in `RESEARCH.md`: 25.1% of it is explained by a VIX/HAR
-baseline, against gamma's 97.8%. It carries little information of its own, explaining 1.2% of log
-realized variance alone and 0.013% incremental.
-
-The chapter's result is a null.
+Unlike dealer gamma (97.8% inside VIX/HAR), `c2` is only 25.1% explained by VIX/HAR, yet it explains just 1.2% of log realized variance alone and 0.013% incremental. Overall result: null.
 
 ---
 
 ## 1. The question
 
-Most signal tests in this repository take a candidate predictor and ask whether it forecasts
-anything. This one starts from a specific market mechanism and asks whether that mechanism is
-detectable.
+Other tests in this repository screen a candidate predictor against a volatility target. Here I start from a market-structure mechanism and test its empirical footprints directly.
 
-The mechanism is mechanical rather than behavioural. Leveraged and inverse volatility ETPs rebalance
-to a constant leverage target, so a rise in volatility obliges them to buy vega, in a size that is
-public and at a time that is known. Discretionary short-volatility traders operate under margin
-constraints and are forced to cover into the same move. February 2018 is the standard example: an
-inverse ETP complex whose rebalance demand exceeded what the underlying futures could absorb.
+Leveraged and inverse volatility ETPs rebalance daily to a fixed leverage target, forcing them to buy vega into rising volatility on a public schedule. Margin-constrained short-volatility traders cover into the same move. In February 2018, inverse-ETP rebalance demand overwhelmed VIX futures liquidity.
 
-If that loop is material at observed exposure levels, shocks should be amplified more when crowding
-is high, drawdowns should be deeper in crowded regimes, and the premium should thin as more capital
-chases it. If it is not material, the strategy's drawdown edge needs a different account, and the
-term-structure gate is doing something simpler.
+If that feedback loop is strong at typical exposure levels, high crowding should amplify equity-to-vol shocks, deepen carry drawdowns, and compress realized carry. If it is weak or unobservable in public ETP short interest, the contango filter's drawdown reduction remains an empirical observation with no crowding explanation.
 
 ## 2. The model
 
-Two participant classes hold short-volatility exposure: mechanical rebalancers with price-
-insensitive, pre-announced demand, and discretionary traders under a binding risk budget. With
-linear impact `λ` on net vega demand and aggregate constrained exposure `K`, a shock `r₀` resolves
-to a fixed point:
+Two groups hold short-volatility exposure: mechanical ETP rebalancers with price-insensitive, pre-announced demand, and discretionary carry traders facing a risk budget. With linear impact `λ` on net vega demand and aggregate constrained exposure `K`, an initial shock `r₀` resolves to a fixed point:
 
 ```
 r = r₀ + λK·r    =>    r = r₀ / (1 − λK)    =>    m(K) = 1 / (1 − λK)
 ```
 
-Critical crowding is `K* = 1/λ`. Below it the loop is a convergent geometric series; at it, any
-shock is self-amplifying.
+Critical crowding is `K* = 1/λ`. Below `K*`, the loop converges; at `K*`, any shock becomes self-amplifying.
 
-The strategic layer is what distinguishes this from a plain feedback loop. Carry is a strategic
-complement, because the crowd's
-own hedging suppresses realized volatility and makes the trade look better as more capital enters.
-Tail risk is a strategic substitute, because higher `K` raises `m` for everyone. With payoff
-`π = μx − (Θ/2)x² − x·m(x)·s·p` in normalized exposure `x = K/K*`, the atomistic trader solves
-`μ − Θx − m(x)sp = 0` while a planner internalises the externality and solves
-`μ − Θx − m(x)sp − x·m'(x)sp = 0`. Since `m'(x) = m(x)² > 0`, the planner's extra term is strictly
-negative and `x_opt < x_Nash` whenever any exposure is held.
+Because carry suppresses realized vol as more capital enters (strategic complement) while raising `m(K)` for all participants in a spike (strategic substitute), individual traders face an externality. With payoff `π = μx − (Θ/2)x² − x·m(x)·s·p` in normalized exposure `x = K/K*`, an atomistic trader solves `μ − Θx − m(x)sp = 0`, whereas a social planner solves `μ − Θx − m(x)sp − x·m'(x)sp = 0`. Since `m'(x) = m(x)² > 0`, the extra term is strictly negative and `x_opt < x_Nash` whenever exposure is positive.
 
-Impact is calibrated from ordinary-day depth only: `λ = 4.36 × 10⁻¹⁰` per dollar, the median of
-`|VIXY return| / VIXY dollar volume` over 3,650 days, with 193 days above the 95th absolute-return
-percentile excluded so that no crisis observation informs it. This gives `K* = $2.29bn` at the
-baseline `κ = 1`, ranging $1.15bn to $4.58bn across the sweep. `analysis/crowding_model.py` never
-loads a crowding series at all, so `K*` is a prediction rather than a fit.
+Impact is calibrated from ordinary-day depth alone: `λ = 4.36 × 10⁻¹⁰` per dollar, the median of `|VIXY return| / VIXY dollar volume` over 3,650 days (excluding 193 days above the 95th absolute-return percentile so crisis days never enter). That implies `K* = $2.29bn` at baseline `κ = 1` ($1.15bn to $4.58bn across the sweep). [`src/spyvol/crowding/model.py`](../src/spyvol/crowding/model.py) never loads a crowding series, making `K*` an out-of-sample calibration.
 
-The model implies something weaker than the motivating account. The equilibrium never crosses `K*`
-at any calibration tried: `x_Nash` lands at 3 to 11 percent of critical, with amplification of
-1.03 to 1.12. What it supports is a persistent inefficiency of roughly 50 percent over-exposure.
-Reaching the unstable region requires depth to collapse, which crowding alone does not achieve at
-these levels.
+Even inside the model, the calibrated effect is modest: `x_Nash` sits at 3% to 11% of `K*` across all parameterizations, with equilibrium amplification of 1.03 to 1.12 and roughly 50% over-exposure relative to the social optimum. Crossing into unstable feedback requires market depth to evaporate simultaneously.
 
 ## 3. Data
 
-FINRA consolidated short interest for VIXY, VXX, UVXY and SVXY, biweekly, settlement dates
-2017-12-29 to 2026-04-30. Free. Short interest in a long-volatility ETP is short-volatility
-exposure held by someone; short interest in the inverse fund SVXY is the opposite and enters
-negatively. Funds are weighted by leverage, verified empirically rather than assumed by regressing
-each ETP's daily return on VIXY's across the 2018-02-28 ProShares deleverage: UVXY +1.988 before
-and +1.477 after, SVXY −0.986 and −0.501.
+Biweekly FINRA consolidated short interest for VIXY, VXX, UVXY, and SVXY covering settlement dates 2017-12-29 to 2026-04-30 (free). Short interest in long-volatility ETPs represents short-vol exposure; short interest in inverse SVXY enters with the opposite sign. Leverage weights were verified by regressing daily ETP returns on VIXY before and after the 2018-02-28 ProShares deleverage: UVXY moved from +1.988 to +1.477, and SVXY moved from −0.986 to −0.501.
 
-Two data properties determine whether any of this means anything.
+Two data pitfalls had to be solved before running any test:
 
-**Publication lag.** FINRA reports against a settlement date and disseminates over a week later.
-Keying the panel on settlement dates would let it see numbers nobody had. The published schedule
-was read across 24 consecutive periods: the lag runs 9 to 12 calendar days and never exceeds 12.
-Observations enter at settlement plus 15 calendar days, snapped to the next trading day, with a
-further `shift(1)` at the join.
+**Publication lag.** FINRA keys reports to settlement dates but publishes them over a week later. Auditing 24 consecutive FINRA release schedules showed lags of 9 to 12 calendar days (never above 12). Observations therefore enter at settlement + 15 calendar days, snapped to the next trading day, followed by `shift(1)` at the panel join.
 
-**Split adjustment.** FINRA reports the actual share count outstanding; stored prices are
-back-adjusted for splits; these ETPs reverse-split relentlessly, UVXY 13 times and VIXY 6. The
-naive product overstates notional by the cumulative split factor, which reaches 2,500 on UVXY
-inside this window and produced a $3.1 trillion aggregate on a first pass. Splits are pulled to
-disk and divided out, giving contemporaneous prices with true medians of $21.94 VIXY and $19.41
-UVXY. The ratio's denominator was never affected, since the two adjustments cancel in volume times
-price.
+**Split adjustment.** FINRA reports actual historical shares outstanding, while Yahoo Finance prices are back-adjusted for relentless reverse splits (13 on UVXY, 6 on VIXY). Multiplying raw shares by split-adjusted prices overstated notional by up to 2,500x on UVXY, producing a $3.1 trillion aggregate on the first pass. Dividing out the stored split history restores contemporaneous prices (medians $21.94 for VIXY and $19.41 for UVXY). The ADV dollar-volume denominator was unaffected because split adjustments cancel in price times volume.
 
-Three measures: `c1` is leverage-weighted dollar short interest across the long-volatility ETPs,
-`c2 = c1/ADV$` is the primary and is the model's loop gain up to a constant, `c3` is `c1` net of
-SVXY. Inference runs 2018-03-01 to 2026-05-29, n = 2,073, entirely after the deleverage so the two
-leverage regimes are never pooled.
+Three measures are tested: `c1` (leverage-weighted dollar short interest across long-vol ETPs), `c2 = c1/ADV$` (primary, proportional to model loop gain `λK`), and `c3` (`c1` net of SVXY). Inference runs strictly post-deleverage from 2018-03-01 to 2026-05-29 (`n = 2,073`) so the two leverage regimes are never pooled.
 
 ## 4. Method
 
-Every specification was fixed in [`CROWDING-PREREG.md`](CROWDING-PREREG.md) and pushed to this
-repository before `analysis/crowding_test.py` existed, so the ordering is checkable rather than
-asserted. Predictions score against the richer baseline from `RESEARCH.md` §5b (HAR terms, VIX
-level and z-score, two term-structure ratios, VVIX/VIX, and lagged ΔVIX), not bare VIX. HAC
-standard errors throughout.
+All specifications were fixed in [`CROWDING-PREREG.md`](CROWDING-PREREG.md) and pushed before [`src/spyvol/crowding/hypothesis_tests.py`](../src/spyvol/crowding/hypothesis_tests.py) existed. Predictions are tested against the richer baseline from `GAMMA.md` §5b (HAR terms, VIX level and z-score, two term-structure ratios, VVIX/VIX, and lagged ΔVIX) using HAC standard errors throughout.
 
-The VIX-echo decomposition runs first and is reported regardless of what follows, because the
-dominant failure mode here is a repackaged VIX, which is what closed out the gamma study at 97.8%
-redundancy. The echo share is therefore established before any predictive claim, not after one.
+The VIX-echo decomposition runs first because the gamma study in `GAMMA.md` closed on 97.8% redundancy with VIX/HAR; checking whether crowding is just another VIX proxy precedes every predictive regression.
 
 ## 5. Results
 
-### 5a. The measure is distinct from VIX, and close to uninformative
+### 5a. Distinct from VIX, but close to uninformative
 
-Crowding is 25.1% explained by the VIX/HAR baseline, against 97.8% for gamma. It is a distinct
-variable rather than a restatement of VIX. It also carries little: 1.2% of log realized variance
-alone, and 0.013% incremental over the baseline. That is a different failure mode from the gamma
-null, which failed by redundancy rather than by weakness.
+VIX/HAR explains 25.1% of `c2` (vs 97.8% for dealer gamma), confirming that short-interest crowding is not a disguised VIX series. However, `c2` explains only 1.2% of log realized variance alone and 0.013% incremental over the baseline. Where gamma failed by redundancy, crowding fails by low explanatory power.
 
-### 5b. Two predictions falsified, two not robust
+### 5b. Two predictions falsified, two sign-flip across measures
 
 | | Prediction | Primary statistic | Outcome |
 |---|---|---|---|
-| P1 | Amplification | interaction HAC t = −2.22 | passes as pre-registered, not robust across measures |
+| P1 | Amplification | interaction HAC t = −2.22 | passes as pre-registered, flips sign on `c1`/`c3` |
 | P2 | Tail asymmetry | P(deeper) = 0.477 | falsified |
 | P3 | Premium thinning | HAC t = −0.20 | falsified |
-| P4 | Signal value | ΔmaxDD +0.0130, ΔCalmar +0.0229 | passes on the primary only, effect economically small |
+| P4 | Signal value | ΔmaxDD +0.0130, ΔCalmar +0.0229 | passes on primary only, economically small |
 
-P2 fails in the direction opposite to the prediction: high-crowding maximum drawdown is −0.093
-against −0.131 in low-crowding regimes, so crowded drawdowns are shallower. P3's coefficient is
-indistinguishable from zero on all three measures.
+P2 moves opposite to the model: high-crowding maxDD is −9.3% vs −13.1% in low-crowding periods. P3 is indistinguishable from zero across all three measures.
 
-P1 and P4 pass only on `c2`. On `c1` and `c3` the amplification interaction is +1.005 (t +4.74) and
-+0.976 (t +4.57), the opposite sign and more significant, while P4's conditioning makes both
-maximum drawdown and Calmar worse. P4's effect on the primary is small in any case: maximum drawdown
-moves from −15.4% to −14.1% and Calmar from 0.390 to 0.413, on a rule that halves exposure on 319 of
-2,021 days. Three measures of one construct pointing in different directions is specification
-dependence, and this chapter treats it as such rather than as support.
+P1 and P4 pass only on `c2`. On `c1` and `c3`, the amplification interaction flips sign to +1.005 (t = +4.74) and +0.976 (t = +4.57), and P4 conditioning worsens both maxDD and Calmar. Even on `c2`, P4 moves maxDD from −15.4% to −14.1% and Calmar from 0.390 to 0.413 by halving exposure on 319 of 2,021 days. Three definitions of the same construct pointing in opposite directions indicates specification dependence.
 
-### 5c. A post-hoc diagnostic
+### 5c. Post-hoc diagnostic: the `1/ADV$` denominator
 
-The three measures differ only by the ADV denominator, which points at depth rather than crowding.
-Putting `1/ADV$` into the interaction slot, with no short interest in it at all, reproduces the
-amplification result at HAC t = −2.59, a larger magnitude than the crowding measure manages, and the
-two are 0.70 correlated.
+Because `c2` differs from `c1` and `c3` only by dividing by `ADV$`, I substituted `1/ADV$` directly into the P1 interaction slot with zero short-interest data. That placebo reproduced the amplification effect at HAC t = −2.59 (stronger than `c2`'s −2.22), and `1/ADV$` correlates 0.70 with `c2`.
 
-This test was not pre-registered. Under prereg §9.4 it is labelled post hoc and excluded from the
-recorded outcomes, so P1 stands as it is reported above. It is included because it offers a concrete
-explanation for the sign instability in §5b, and because omitting it would leave the reader with a
-pre-registered pass and no account of why the other two measures disagree.
+Under prereg §9.4, this check is labelled post hoc and excluded from the recorded pass/fail count, leaving P1's formal table row intact. Practically, it explains why `c2` disagreed with `c1` and `c3`: the interaction was picking up thin market depth, not short-interest crowding.
 
-### 5d. Model against data
+### 5d. Model vs data
 
-Observed loop gain has a median of 0.0168, against the model's Nash range of 0.0271 to 0.1085.
-Realized crowding sits *below* the model's own equilibrium, implying amplification of 1.017. Theory
-and data agree that the mechanism is weak at observed exposure levels.
+Observed median loop gain is 0.0168, below the model's Nash equilibrium range of 0.0271 to 0.1085 and implying amplification of just 1.017. Both theory and data point to a weak effect at observed ETP short-interest levels.
 
-### 5e. February 2018
+### 5e. February 2018 case study
 
-The aggregate does not exist before the spike: it needs all three long-volatility constituents, and
-VXX, the relaunched ETN, has no price history before 2018-01-25. The first aggregate reading is
-2018-02-16. This section is therefore on VIXY alone, and it is descriptive.
+The composite aggregate starts on 2018-02-16 because relaunched VXX has no history before 2018-01-25, so February 2018 is descriptive on VIXY alone.
 
-The build was real and not visible at the time. The last reading published before 5 February was
-568,058 shares. Short interest had risen 64.7% to 935,475 by the 31 January settlement, but FINRA
-did not publish that until 15 February, ten days after the crash. The publication lag that makes
-this study causally sound also meant the measure was stale through the event. That is a property of
-the data source rather than of the specification, and it constrains what a real-time signal built
-from public short interest can do.
+VIXY short interest did jump 64.7% from 568,058 shares to 935,475 by the Jan-31 settlement, but FINRA did not release that report until Feb-15, ten days after Volmageddon. The publication lag makes public short interest useless as a live crash indicator even when a real buildup occurs. Over Feb 5–9, VIXY jumped +51.6% while the contango-filtered carry sleeve lost −0.02% because the term-structure gate was already flat.
 
-VIXY returned +51.6% over 5 to 9 February. The carry sleeve returned −0.02%, because the
-term-structure gate was already flat.
+## 6. Cross-study search across this repository
 
-## 6. Search conducted across this project
+Each study in this repo reports its own Deflated Sharpe or Diebold-Mariano p-value, but none adjusts for testing multiple signal families on overlapping SPY/VIX data: dealer gamma (six formulations), dark-pool flow (DIX), put-call skew (two formulations), walk-forward Ridge sizing, a logistic direction sleeve, four construction overlays (gamma, VVIX, VIX-z, liquidity), vol-targeting, continuous roll-yield sizing, term-structure PCA sizing, fitted-Q RL sizing, a cross-index universe test, an intraday gamma pilot, and three crowding measures across four predictions.
 
-Every study here reports its own deflated Sharpe or its own Diebold-Mariano p-value. None of them
-accounts for search conducted *across* studies on overlapping data, and this repository has now
-tested a large number of signal families against closely related targets on the same underlying:
-dealer gamma in six formulations, dark-pool flow, put-call skew in two, walk-forward Ridge sizing,
-a walk-forward logistic direction sleeve, gamma, VVIX, VIX-z and liquidity gates as construction
-add-ons, vol targeting, continuous roll-yield sizing, term-structure PCA sizing, fitted-Q
-reinforcement sizing, a cross-index universe study, an intraday gamma test, and now crowding in
-three measures against four predictions. Most returned nulls, so no single result has ever needed a
-multiplicity correction badly enough to prompt one.
-
-The consequence is specific and it cuts against this chapter's own numbers. A per-study deflated
-Sharpe treats its variant count as the selection set. The true selection set is the union across
-every family tried, and it is far larger. Any positive result surviving at a per-study threshold is
-therefore weaker than its own statistic reports, and the deflated Sharpe of 0.93 on P4 is not doing
-real work here in any case: with three trials the across-variant dispersion estimate is degenerate
-and the haircut lands near zero.
-
-This note ships whether or not the chapter had found anything, and it applies retroactively to
-`RESEARCH.md` and `STRATEGY.md` §4b through §4d.
+The true selection set is the union of all families tested. Any per-study statistic therefore understates multiple-testing risk. In particular, the 0.93 DSR printed for P4 is degenerate because three trials cannot estimate cross-variant dispersion cleanly. This caveat applies retroactively to `GAMMA.md` and `STRATEGY.md` §4b–4d.
 
 ## 7. Conclusion
 
-Within the model, the congestion externality holds: the Nash-above-social wedge follows from
-`m'(x) > 0` and survives 135 parameter combinations. It is not detectable in public data at observed
-exposure levels, and the model predicts it should not be, since realized crowding sits at a few
-percent of critical.
+Inside the model, the congestion externality (`x_Nash > x_opt`) follows directly from `m'(x) > 0` across 135 parameter combinations, but observed ETP crowding sits at a few percent of critical `K*`, where predicted amplification is negligible.
 
-`STRATEGY.md`'s drawdown edge does not get the mechanistic account this chapter set out to provide.
-The term-structure gate flattens the book before spikes, and that remains a description of the
-behaviour rather than an explanation of it.
-
-What the null does and does not establish is worth separating. The measure covers ETP short
-interest, which is one visible slice of aggregate short-volatility exposure and excludes futures,
-options and over-the-counter positions entirely. It is biweekly, and published with a lag long
-enough that it missed the one event it would most want to catch. So this rules out that the
-publicly measurable slice of crowding predicts amplification, drawdown depth, or premium thinning
-on this sample. It does not rule out the mechanism, and §2's model gives a reason to expect the
-effect to be small at these exposure levels even if the mechanism is exactly as described.
+Empirically, public FINRA short interest does not explain `STRATEGY.md`'s drawdown profile. The test rules out publicly observable ETP short interest as a predictor of vol amplification, drawdown depth, or carry thinning on 2018–2026. It does not rule out unobserved crowding in VIX futures, options, or OTC swaps, nor does it alter the fact that FINRA's two-week reporting lag misses fast unwinds like February 2018.
 
 ## 8. Reproduce
 
 ```bash
-# env with pandas/numpy/scipy/pyarrow; free data, no licensed feeds
-python -m ingest.short_interest_pull          # FINRA short interest + splits -> data/raw/short_interest/
-python -m ingest.short_interest_pull --check  # validate coverage and the publication-lag rule
-python analysis/crowding_model.py             # -> analysis/crowding_model_results.json
-python analysis/crowding_test.py              # -> analysis/crowding_test_results.json
-pytest tests/test_crowding.py -q              # no-lookahead, publication-lag and model gates
+# free data, no licensed feeds
+python -m spyvol.ingest.short_interest_pull          # FINRA short interest + splits -> data/raw/short_interest/
+python -m spyvol.ingest.short_interest_pull --check  # validate coverage and publication-lag rule
+python -m spyvol.crowding.model             # -> results/crowding_model_results.json
+python -m spyvol.crowding.hypothesis_tests              # -> results/crowding_test_results.json
+pytest tests/test_crowding.py -q                     # no-lookahead, publication-lag, and model gates
 ```
 
-Every number above traces to one of those two JSON artifacts.
+Every statistic above traces to `results/crowding_model_results.json` or `results/crowding_test_results.json`.
 
 ## 9. References
 
-Brunnermeier, M. and Pedersen, L. (2009). Market Liquidity and Funding Liquidity. *Review of
-Financial Studies* 22(6).
+Brunnermeier, M. and Pedersen, L. (2009). Market Liquidity and Funding Liquidity. *Review of Financial Studies* 22(6).
 
 Kyle, A. (1985). Continuous Auctions and Insider Trading. *Econometrica* 53(6).
 
-Politis, D. and Romano, J. (1994). The Stationary Bootstrap. *Journal of the American Statistical
-Association* 89(428).
+Politis, D. and Romano, J. (1994). The Stationary Bootstrap. *Journal of the American Statistical Association* 89(428).
 
-Bailey, D. and Lopez de Prado, M. (2014). The Deflated Sharpe Ratio. *Journal of Portfolio
-Management* 40(5).
+Bailey, D. and Lopez de Prado, M. (2014). The Deflated Sharpe Ratio. *Journal of Portfolio Management* 40(5).
 
-Simon, D. and Campasano, J. (2014). The VIX Futures Basis: Evidence and Trading Strategies.
-*Journal of Derivatives* 21(3).
+Simon, D. and Campasano, J. (2014). The VIX Futures Basis: Evidence and Trading Strategies. *Journal of Derivatives* 21(3).

@@ -14,20 +14,15 @@ tests close it directly.
 """
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "analysis"))
-
-import crowding_model as M  # noqa: E402
-from features import crowding as C  # noqa: E402
-from ingest import short_interest_pull as SI  # noqa: E402
+from spyvol.crowding import model as M
+from spyvol.features import crowding as C
+from spyvol.ingest import short_interest_pull as SI
 
 TICKERS = ["VIXY", "VXX", "UVXY", "SVXY"]
 

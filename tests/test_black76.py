@@ -3,13 +3,9 @@ No look-ahead gate applies here (it is a closed-form pricing formula, not a fitt
 model over a time series), so this is a correctness suite, not a leakage test."""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-import black76 as B  # noqa: E402
+from spyvol.futures import black76 as B
 
 
 def test_put_call_parity():
