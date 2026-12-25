@@ -12,6 +12,7 @@ src/spyvol/
   forecasting/    HAR and HAR+VIX against gradient boosting and a small neural network
   futures/        the same rule on real VIX futures; term_pca_oos.py is the pre-registered test
   crowding/       congestion model and its pre-registered tests
+  regimes/        trades against forced sellers: screen.py (six candidates), tax_loss.py, discounts.py
   figures/        one script per figure
   features/       options decode, implied vol, GEX, skew, crowding
   ingest/         data fetchers; only databento_pull.py can cost money
@@ -26,7 +27,7 @@ The 21-month OPRA options sub-study uses `src/spyvol/features/`, `src/spyvol/ing
 
 Every predictor at `t` uses only information available at or before the close of `t`: same-day series (VIX close, GEX) enter with `shift(1)`, gamma is lagged for OCC's T-1 open interest, and FINRA short interest enters at settlement + 15 calendar days plus `shift(1)`.
 
-Enforcement is executable in CI (`tests/test_strategy.py`, `tests/test_forecast_bench.py`, `tests/test_crowding.py`, `tests/test_vix_futures_curve.py`, `tests/test_vix_futures_term_pca.py`, `tests/test_term_pca_oos.py`): raw inputs are perturbed strictly in the future tail and all earlier positions/predictions must not change, paired with injected-peek positive controls confirming the gate fires when look-ahead is introduced.
+Enforcement is executable in CI (`tests/test_strategy.py`, `tests/test_forecast_bench.py`, `tests/test_crowding.py`, `tests/test_vix_futures_curve.py`, `tests/test_vix_futures_term_pca.py`, `tests/test_term_pca_oos.py`, `tests/test_regimes.py`, `tests/test_tax_loss.py`): raw inputs are perturbed strictly in the future tail and all earlier positions/predictions must not change, paired with injected-peek positive controls confirming the gate fires when look-ahead is introduced.
 
 ## GEX dealer convention
 

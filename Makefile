@@ -2,8 +2,8 @@ PY ?= python
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install test lint strategy robustness gamma forecast futures crowding forward figures \
-        notebook all clean deep futures-data short-interest quote sample data
+.PHONY: help install test lint strategy robustness gamma forecast futures crowding regimes forward figures \
+        notebook all clean deep futures-data regimes-data short-interest quote sample data
 
 help:                            ## list targets (spyvol's uniform entry point)
 	@grep -E '^[a-zA-Z_-]+:.*## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -47,6 +47,17 @@ forward:                        ## score the frozen rule on 2026-06-01..2026-12-
 forecast:                       ## docs/FORECASTING.md: ML benchmark -> results/forecast_bench_results.json
 	$(PY) -m spyvol.forecasting.benchmark
 
+regimes:                        ## docs/REGIMES.md: trades against forced sellers
+	$(PY) -m spyvol.regimes.screen dev
+	$(PY) -m spyvol.regimes.screen holdout
+	$(PY) -m spyvol.regimes.tax_loss dev
+	$(PY) -m spyvol.regimes.tax_loss holdout
+	$(PY) -m spyvol.regimes.tax_loss review
+	$(PY) -m spyvol.regimes.discounts
+
+regimes-data:                   ## free inputs for docs/REGIMES.md
+	$(PY) -m spyvol.ingest.regimes_pull
+
 crowding:                       ## docs/CROWDING.md: closed-form crowding model + the pre-registered P1-P4 tests
 	$(PY) -m spyvol.crowding.model
 	$(PY) -m spyvol.crowding.hypothesis_tests
@@ -62,7 +73,7 @@ notebook:                       ## execute the narrative walkthrough in-place (e
 	$(PY) -m nbconvert --to notebook --execute --inplace notebooks/strategy_walkthrough.ipynb
 
 
-all: strategy robustness gamma forecast futures crowding figures notebook test   ## regenerate everything (after the data targets)
+all: strategy robustness gamma forecast futures crowding regimes figures notebook test   ## regenerate everything (after the data targets)
 
 
 # ---------------------------------------------------------------- data ingest ----

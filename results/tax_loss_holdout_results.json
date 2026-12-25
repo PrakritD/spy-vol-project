@@ -1,0 +1,123 @@
+{
+  "trades": 12,
+  "mean_net_pct": 1.040322376157902,
+  "sd_pct": 1.7966880189701655,
+  "t": 2.005791982504658,
+  "p_one_sided": 0.03505229228805885,
+  "share_positive": 0.75,
+  "worst_pct": -2.582101964358332,
+  "mean_gross_pct": 1.390322376157902,
+  "mean_net_unhedged_pct": 2.071397330002025,
+  "worst_net_unhedged_pct": -4.998511581431052,
+  "by_winter": [
+    {
+      "year": 2010,
+      "funds": 48,
+      "fund_ret": 0.00575,
+      "bench_ret": -0.00414,
+      "gross": 0.01197,
+      "net": 0.00847,
+      "net_unhedged": 0.00225
+    },
+    {
+      "year": 2013,
+      "funds": 57,
+      "fund_ret": 0.04971,
+      "bench_ret": 0.0196,
+      "gross": 0.02031,
+      "net": 0.01681,
+      "net_unhedged": 0.04621
+    },
+    {
+      "year": 2015,
+      "funds": 9,
+      "fund_ret": 0.02447,
+      "bench_ret": 0.01463,
+      "gross": 0.00253,
+      "net": -0.00097,
+      "net_unhedged": 0.02097
+    },
+    {
+      "year": 2016,
+      "funds": 56,
+      "fund_ret": 0.03772,
+      "bench_ret": 0.01057,
+      "gross": 0.02187,
+      "net": 0.01837,
+      "net_unhedged": 0.03422
+    },
+    {
+      "year": 2017,
+      "funds": 12,
+      "fund_ret": -0.02905,
+      "bench_ret": -0.00449,
+      "gross": -0.02232,
+      "net": -0.02582,
+      "net_unhedged": -0.03255
+    },
+    {
+      "year": 2018,
+      "funds": 60,
+      "fund_ret": 0.05863,
+      "bench_ret": 0.01133,
+      "gross": 0.04163,
+      "net": 0.03813,
+      "net_unhedged": 0.05513
+    },
+    {
+      "year": 2020,
+      "funds": 28,
+      "fund_ret": 0.03173,
+      "bench_ret": 0.00695,
+      "gross": 0.02131,
+      "net": 0.01781,
+      "net_unhedged": 0.02823
+    },
+    {
+      "year": 2021,
+      "funds": 9,
+      "fund_ret": -0.04649,
+      "bench_ret": -0.02282,
+      "gross": -0.01225,
+      "net": -0.01575,
+      "net_unhedged": -0.04999
+    },
+    {
+      "year": 2022,
+      "funds": 64,
+      "fund_ret": 0.07486,
+      "bench_ret": 0.02607,
+      "gross": 0.03575,
+      "net": 0.03225,
+      "net_unhedged": 0.07136
+    },
+    {
+      "year": 2023,
+      "funds": 33,
+      "fund_ret": 0.02051,
+      "bench_ret": 0.00176,
+      "gross": 0.01787,
+      "net": 0.01437,
+      "net_unhedged": 0.01701
+    },
+    {
+      "year": 2024,
+      "funds": 30,
+      "fund_ret": 0.0283,
+      "bench_ret": 0.00963,
+      "gross": 0.01385,
+      "net": 0.01035,
+      "net_unhedged": 0.0248
+    },
+    {
+      "year": 2025,
+      "funds": 25,
+      "fund_ret": 0.03442,
+      "bench_ret": 0.0134,
+      "gross": 0.01433,
+      "net": 0.01083,
+      "net_unhedged": 0.03092
+    }
+  ],
+  "passes": true
+}
