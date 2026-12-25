@@ -11,7 +11,7 @@ Four empirical predictions were pre-registered in [`CROWDING-PREREG.md`](CROWDIN
 - **P1 (amplification)** and **P4 (sizing value)** passed on the ADV-scaled primary measure `c2` (P1 HAC t = −2.22; P4 ΔmaxDD +1.3%, ΔCalmar +0.023) but flipped sign on dollar crowding `c1` (P1 HAC t = +4.74) and net crowding `c3` (+4.57).
 - Because `c2` differs from `c1`/`c3` only by the `1/ADV$` denominator, I ran a post-hoc placebo substituting `1/ADV$` with zero short-interest data. It reproduced P1 at HAC t = −2.59 (correlation 0.70 with `c2`). Per prereg §9.4, this diagnostic is excluded from the official pass/fail tally, but it shows the P1 pass is a market-depth effect, not crowding.
 
-Unlike dealer gamma (97.8% inside VIX/HAR), `c2` is only 25.1% explained by VIX/HAR, yet it explains just 1.2% of log realized variance alone and 0.013% incremental. Overall result: null.
+VIX/HAR explains only 25.1% of `c2` itself, but `c2` says little about volatility: 1.2% of log realized volatility alone, and 0.013% beyond VIX/HAR. Overall result: null.
 
 ---
 
@@ -61,7 +61,7 @@ The VIX-echo decomposition runs first because the gamma study in `GAMMA.md` clos
 
 ### 5a. Distinct from VIX, but close to uninformative
 
-VIX/HAR explains 25.1% of `c2` (vs 97.8% for dealer gamma), confirming that short-interest crowding is not a disguised VIX series. However, `c2` explains only 1.2% of log realized variance alone and 0.013% incremental over the baseline. Where gamma failed by redundancy, crowding fails by low explanatory power.
+VIX/HAR explains 25.1% of `c2`, so short-interest crowding is not a disguised VIX series. But `c2` explains only 1.2% of log realized volatility alone and 0.013% beyond the baseline. By the measure used for dealer gamma, 98.9% of that small explanatory power is already in VIX/HAR, against 97.8% for gamma. Gamma starts with a large R² (0.307) and is redundant; crowding has little to begin with.
 
 ### 5b. Two predictions falsified, two sign-flip across measures
 
@@ -94,7 +94,7 @@ VIXY short interest did jump 64.7% from 568,058 shares to 935,475 by the Jan-31 
 
 ## 6. Cross-study search across this repository
 
-Each study in this repo reports its own Deflated Sharpe or Diebold-Mariano p-value, but none adjusts for testing multiple signal families on overlapping SPY/VIX data: dealer gamma (six formulations), dark-pool flow (DIX), put-call skew (two formulations), walk-forward Ridge sizing, a logistic direction sleeve, four construction overlays (gamma, VVIX, VIX-z, liquidity), vol-targeting, continuous roll-yield sizing, term-structure PCA sizing, fitted-Q RL sizing, a cross-index universe test, an intraday gamma pilot, and three crowding measures across four predictions.
+Each study in this repo reports its own Deflated Sharpe or Diebold-Mariano p-value, but none adjusts for testing multiple signal families on overlapping SPY/VIX data: dealer gamma (six formulations), dark-pool flow (DIX), put-call skew (two formulations), walk-forward Ridge sizing, a logistic direction sleeve, four construction overlays (gamma, VVIX, VIX-z, liquidity), vol-targeting, continuous roll-yield sizing, term-structure PCA sizing, three crowding measures across four predictions, and three pilots whose code is not in this repository (reinforcement-learning sizing, a cross-index test, and intraday gamma).
 
 The true selection set is the union of all families tested. Any per-study statistic therefore understates multiple-testing risk. In particular, the 0.93 DSR printed for P4 is degenerate because three trials cannot estimate cross-variant dispersion cleanly. This caveat applies retroactively to `GAMMA.md` and `STRATEGY.md` §4b–4d.
 

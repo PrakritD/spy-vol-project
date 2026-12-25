@@ -6,7 +6,7 @@ Index implied volatility trades above realized volatility most of the time, and 
 
 The baseline rule here comes from Simon and Campasano (2014): short a fixed notional of VIXY when `VIX < VIX3M`, and stay flat when the curve inverts. Over 2011-05-03 to 2026-05-29 (3,791 trading days, covering Aug-2015, Volmageddon 2018, COVID 2020, and 2022), net of 10 bps turnover and 3%/yr borrow, this rule compounds at **8.1%/yr excess of cash** (~9.9%/yr total return) with a **−15.4% maximum drawdown** (−20.1% with next-open fills, §5) against SPY's −33.8% excess drawdown. Full-sample Sharpe is **0.72** vs SPY's **0.76**; the strategy loses on risk-adjusted return and shows its separation only in drawdown depth.
 
-I built [`GAMMA.md`](GAMMA.md) to test whether dealer gamma or other daily signals could improve this benchmark. Across 22 variants (§4b–4d), every overlay and learned sizing rule made performance worse. Implementation: [`src/spyvol/carry/backtest.py`](../src/spyvol/carry/backtest.py).
+I built [`GAMMA.md`](GAMMA.md) to test whether dealer gamma or other daily signals could improve this benchmark. Every overlay and learned sizing rule I tried made performance worse (§4b–4d). Implementation: [`src/spyvol/carry/backtest.py`](../src/spyvol/carry/backtest.py).
 
 **Literature baseline.** Shorting VIX futures or ETPs in contango is well established: Simon and Campasano (2014) test the VIX futures basis; Cooper (2013) studies ETP implementations; Whaley (2013) measures roll decay; Alexander and Korovilas (2012) analyze regime behavior; Cheng (2019) models time-varying VIX risk premia. The contribution here is stress-testing that baseline through every post-2011 blowup with explicit borrow sweeps, next-open fill lag, factor regressions, selection-aware DSR across 22 variants, and the failed overlays.
 
@@ -47,7 +47,7 @@ The carry compounds 3.2x over the window with a steep left tail (skew −1.31, e
 | **COVID crash 2020** | **−5.6%** | +273% | 12% |
 | 2022 bear | −2.1% | −25% | 94% |
 
-A daily signal cannot react inside the intraday Feb-5-2018 spike, which accounts for the −3.9% window loss, while stepping out before the bulk of the post-spike move.
+In February 2018 the curve inverted at the Feb 2 close, so the rule was already flat for the Feb 5 spike. The −3.9% was lost in the run-up, between Jan 29 and Feb 2. That escape was narrow: with one extra day of lag the rule loses 8.9% over Feb 1–15 (§5).
 
 ## 4. Where the profit comes from
 
@@ -82,7 +82,7 @@ The gamma overlay losing 0.05 Sharpe matches the forecasting study in `GAMMA.md`
 
 ### 4c. A learned sizing layer was tested and loses to the rule
 
-To check whether binary in/out sizing leaves return on the table, I built a walk-forward Ridge regression predicting next-day carry from term structure, vol-of-vol, realized-vol lags, and gamma, then scaled the short position to predicted magnitude. Scaling size *within* the contango gate drops Calmar to 0.24 at −18.3% maxDD (DSR 0.30). Letting the model *replace* the gate drops Calmar to 0.15 at −26.4% maxDD (DSR 0.21), compared to the binary rule's 0.53 Calmar, −15.4% maxDD, and 0.64–0.79 DSR. The model is strictly causal (expanding walk-forward, train-only scaling, expanding exposure normalizer) and passes the same future-perturbation test as the main backtest. A separate volatility-forecasting benchmark where gradient boosting does beat HAR+VIX is in [`FORECASTING.md`](FORECASTING.md); it does not feed this strategy.
+To check whether binary in/out sizing leaves return on the table, I built a walk-forward Ridge regression predicting next-day carry from term structure, vol-of-vol, realized-vol lags, and gamma, then scaled the short position to predicted magnitude. Scaling size *within* the contango gate drops Calmar to 0.24 at −18.3% maxDD (DSR 0.30). Letting the model *replace* the gate drops Calmar to 0.15 at −26.4% maxDD (DSR 0.21), compared to the binary rule's 0.53 Calmar, −15.4% maxDD, and 0.64–0.79 DSR. The model is strictly causal (expanding walk-forward, train-only scaling, expanding exposure normalizer) and passes the same future-perturbation test as the main backtest. Machine learning did not beat the linear model at forecasting volatility either ([`FORECASTING.md`](FORECASTING.md)).
 
 ### 4d. A direction sleeve was tested and is a coin flip
 
@@ -113,7 +113,7 @@ Regressing daily carry returns on SPY and standard factors ([`src/spyvol/carry/f
   | carry Sharpe | 0.76 | 0.72 | 0.69 | 0.64 | 0.58 | 0.49 | 0.38 |
   | carry Calmar | 0.58 | 0.53 | 0.50 | 0.44 | 0.37 | 0.28 | 0.19 |
 
-  A VIX-conditioned borrow schedule (5% base plus stress add-on, averaging ~6% on short days) yields Sharpe 0.67, Calmar 0.48, maxDD −15.6%. The drawdown gap vs SPY survives past 20%/yr borrow, while Sharpe never clears SPY's once realistic borrow is applied.
+  A VIX-conditioned borrow schedule (5% base plus stress add-on, averaging ~6% on short days) yields Sharpe 0.67, Calmar 0.48, maxDD −15.6%. The Calmar lead over SPY (0.36) is almost gone at 12%/yr borrow and reversed at 18%. Sharpe falls below SPY's with any realistic borrow.
 
 - **Execution lag.** VIX-family indices print until 4:15pm ET while VIXY closes at 4:00pm ET, making same-close fills optimistic. Repricing fills ([`src/spyvol/carry/execution_lag.py`](../src/spyvol/carry/execution_lag.py)):
 
@@ -163,29 +163,19 @@ More checks live in [`ROBUSTNESS.md`](ROBUSTNESS.md) (other vehicles, trial coun
 
 ## 6. Limitations
 
-- **Fill convention.** No intraday execution is modeled; next-open fills deepen maxDD to −20.1% and a full day of lag cuts Sharpe to 0.52 and maxDD to −28.5%. A daily signal cannot react inside a crash day such as Feb-5-2018.
-- **Borrow sensitivity.** Net of realistic borrow, the strategy keeps its drawdown gap over SPY but trails SPY on Sharpe.
+- **Fill convention.** No intraday execution is modeled; next-open fills deepen maxDD to −20.1% and a full day of lag cuts Sharpe to 0.52 and maxDD to −28.5%. A daily signal cannot react inside a crash day. It was flat on Feb 5, 2018 only because the curve had inverted one session earlier.
+- **Borrow sensitivity.** Net of realistic borrow, the strategy keeps a shallower drawdown than SPY but trails it on Sharpe.
 - **Left-tail risk.** Skew is −1.31 and excess kurtosis is 6.1. An overnight volatility gap while the book is still short is the residual risk a daily signal cannot hedge.
 - **Post-2018 decay.** Post-XIV Sharpe drops to 0.49 (VIXY) and 0.44 (−0.5x SVXY); pooled 0.72 overstates recent conditions.
 - **Vehicle.** On real VIX futures the plain rule earns Sharpe 0.57 over 2014–2026 after roll costs ([`FUTURES.md`](FUTURES.md)), so avoiding stock borrow does not rescue it.
 
 ### 6a. Risk in standard vocabulary: VaR, ES, stress, beta
 
-From [`src/spyvol/carry/risk_tearsheet.py`](../src/spyvol/carry/risk_tearsheet.py), 99% 1-day historical VaR is **2.58%** and Expected Shortfall is **3.34%** (recomputed skew −1.31, excess kurtosis 6.11). A Cornish-Fisher expansion gives a *smaller* tail: VaR **1.58%**, ES **2.37%**. Decomposing the expansion shows why: the negative-skew terms (−0.96 linear skew, −0.64 skew²) overwhelm the kurtosis term (+1.43), pulling the adjusted quantile inside plain Gaussian. That is a known breakdown of Cornish-Fisher under heavy negative skew, so sizing must anchor on historical VaR/ES.
+From [`src/spyvol/carry/risk_tearsheet.py`](../src/spyvol/carry/risk_tearsheet.py), 99% 1-day historical VaR is **2.58%** and Expected Shortfall is **3.34%** (recomputed skew −1.31, excess kurtosis 6.11). A Cornish-Fisher expansion, which adjusts a normal distribution for skew and kurtosis, gives a larger VaR of **3.02%** and ES of **3.93%**.
 
-Co-drawdown episodes formatted as stress scenarios (source: `results/factor_regression_results.json`):
+Losses during each SPY drawdown are in the table in §4e.
 
-| Scenario | SPY move | Strategy move | % days in-market |
-|---|---|---|---|
-| 2011 US debt-ceiling downgrade | −18.4% | −4.8% | 36% |
-| 2015–16 China slowdown / oil crash | −13.0% | −6.9% | 85% |
-| Volmageddon 2018 | −10.1% | −3.8% | 60% |
-| Q4 2018 rate-shock selloff | −19.4% | −11.8% | 61% |
-| COVID 2020 | −33.7% | −5.6% | 17% |
-| 2022 rate-hike bear market | −24.5% | −10.3% | 93% |
-| 2025 tariff-shock selloff | −18.8% | −3.4% | 60% |
-
-A 126-day (~6-month) rolling beta against SPY spans **+0.04 to +1.42** (mean +0.63, latest +0.55), while the recomputed pooled full-sample beta matches §4e's static CAPM beta of **0.43**. The gap between the 0.63 rolling mean and 0.43 pooled ratio reflects time-varying exposure (beta peaks around 2018 and 2022 when the strategy stays in-market through selloffs) plus Jensen-style ratio averaging across windows.
+A 126-day (~6-month) rolling beta against SPY spans **+0.04 to +1.42** (mean +0.63, latest +0.55), while the recomputed pooled full-sample beta matches §4e's static CAPM beta of **0.43**. The gap between the 0.63 rolling mean and 0.43 pooled ratio reflects time-varying exposure (the peaks are in late 2017 and late 2021, both calm stretches when the rule was short every day), and the pooled figure gives more weight to volatile periods.
 
 ![Risk tearsheet](../results/figures/risk_tearsheet.png)
 
@@ -193,7 +183,7 @@ Standalone one-page PDF: [`report/risk_tearsheet.pdf`](../report/risk_tearsheet.
 
 ## 7. Why development stopped here
 
-This strategy closed on 2026-10-05 without live deployment. The factor regression (+3.0%/yr CAPM alpha, t = 1.22), post-2018 Sharpe drop (0.49 on VIXY, 0.44 on −0.5x SVXY), and small dollar payoff on a retail tail budget (~$190/yr unexplained return at 10% SVXY on $25k) leave nothing to justify further tuning on daily ETP data.
+This strategy closed on 2026-10-05 without live deployment. The factor regression (+3.0%/yr CAPM alpha, t = 1.22) and the post-2018 Sharpe drop (0.49 on VIXY, 0.44 on −0.5x SVXY) leave nothing to justify further tuning on daily ETP data.
 
 Dead ends already ruled out and documented in this repo: dealer gamma / DIX overlays (`GAMMA.md`), ETP short-interest crowding (`docs/CROWDING.md`), naive vol-targeting on VIXY, Ridge/logistic daily overlays (§4c–4d), and fixed roll-yield sizing (`carry_rollyield`).
 

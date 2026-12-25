@@ -16,7 +16,7 @@ No to both. The second one looked like a yes for a while: on 2010–2013 data, s
 | VIXY short | 2011–2013 | 1.13 | 1.46 | −9.0% |
 | VX futures short, same dates as VIXY | 2011–2013 | 0.85 | 0.95 | −11.1% |
 
-Daily returns correlate 0.96 with VIXY. On matching dates the futures version trails even though it pays no borrow, because this weighting is coarser than VIXY's own roll schedule.
+Daily returns correlate 0.96 with VIXY. On matching dates the futures version trails even though it pays no borrow, probably because this weighting is coarser than VIXY's own roll schedule.
 
 ## Sizing by the curve's slope
 

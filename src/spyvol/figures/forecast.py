@@ -1,4 +1,4 @@
-"""Figure for GAMMA.md §6.
+"""Figure for FORECASTING.md.
 
 Reads results/forecast_bench_results.json (written by spyvol.forecasting.benchmark).
 Produces results/figures/forecast_bench.png: per-model mean CRPS with 95% CI, one panel
@@ -55,8 +55,8 @@ def main() -> None:
             ax.set_ylabel("mean CRPS (lower is better)")
 
     fig.suptitle(
-        "Next-day RV forecast: quantile gradient boosting beats HAR+VIX in every regime\n"
-        "(significant except the smaller 2020-21 block); a small MLP does not",
+        "Next-day RV forecast: gradient boosting does not beat HAR+VIX in any period\n"
+        "and a small neural network is worse; all scored on the same quantile grid",
         fontsize=11.5,
     )
     fig.text(

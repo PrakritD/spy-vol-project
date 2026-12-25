@@ -86,3 +86,13 @@ def test_crps_ci_tracks_classic_se_when_iid():
     expected_hw = 1.96 * x.std() / np.sqrt(n)
     assert abs(m - x.mean()) < 1e-12
     assert 0.75 * expected_hw < half_width < 1.25 * expected_hw
+
+
+def test_grid_crps_matches_qgb_scoring():
+    """Point models and the GBM must share one scoring rule: same quantiles, same score."""
+    rng = np.random.default_rng(0)
+    y, pred, sigma = rng.normal(size=50), rng.normal(size=50), np.full(50, 0.7)
+    q_hat = pred[:, None] + sigma[:, None] * F.norm.ppf(F.QUANTILES)
+    want = [2 * np.mean([max(q * (yi - h), (q - 1) * (yi - h)) for q, h in zip(F.QUANTILES, row, strict=True)])
+            for yi, row in zip(y, q_hat, strict=True)]
+    np.testing.assert_allclose(F.grid_crps(y, pred, sigma), want)

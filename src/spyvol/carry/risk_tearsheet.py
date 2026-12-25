@@ -111,7 +111,7 @@ def cornish_fisher_var_es(
     at the same confidence level in every case.
     """
     z = _z_for(conf)
-    z_cf = cornish_fisher_z(z, skew, kurt)
+    z_cf = cornish_fisher_z(z, -skew, kurt)  # z is the loss tail, so skew flips sign
     mu, sigma = r.mean(), r.std(ddof=0)
     cutoff = mu - z_cf * sigma
     var_cf = -float(cutoff)

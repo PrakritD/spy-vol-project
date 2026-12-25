@@ -1,9 +1,8 @@
-"""GAMMA.md §6: walk-forward probabilistic volatility forecasting benchmark.
+"""FORECASTING.md: walk-forward probabilistic volatility forecasting benchmark.
 
 Target: next-day log realized volatility (Yang-Zhang RV). Baselines are HAR (Corsi 2009)
-and HAR+VIX-family; challengers are quantile gradient boosting (CRPS from an 11-point
-pinball-loss quantile grid) and a small MLP (point forecast, scored with causal 63-day
-rolling residual sigma). Expanding walk-forward, monthly refit, 5-day embargo, train-only
+and HAR+VIX-family; challengers are quantile gradient boosting and a small MLP. All are scored
+by CRPS on one 11-point quantile grid; point forecasts get a causal 63-day residual sigma. Expanding walk-forward, monthly refit, 5-day embargo, train-only
 standardization.
 
 Run: python -m spyvol.forecasting.benchmark
@@ -19,10 +18,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
+from scipy.stats import norm
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.neural_network import MLPRegressor
 
-from spyvol._stats import cw_test, dm_test, gaussian_crps, newey_west_mean_var
+from spyvol._stats import cw_test, dm_test, newey_west_mean_var
 from spyvol.carry.backtest import build_signals, load_panel
 
 SPYVOL_ROOT = Path(__file__).resolve().parents[3]
@@ -70,6 +70,15 @@ def _rolling_sigma(
 def _pinball(y: np.ndarray, q_hat: np.ndarray, tau: np.ndarray) -> np.ndarray:
     diff = y - q_hat
     return np.where(diff >= 0, tau * diff, (tau - 1) * diff)
+
+
+def grid_crps(y: np.ndarray, pred: np.ndarray, sigma: np.ndarray) -> np.ndarray:
+    """CRPS of a Gaussian forecast on the same QUANTILES grid that scores the GBM.
+
+    The grid average sits below the closed form, so mixing the two favors the GBM.
+    """
+    q_hat = pred[:, None] + sigma[:, None] * norm.ppf(QUANTILES)[None, :]
+    return 2.0 * _pinball(y[:, None], q_hat, QUANTILES[None, :]).mean(axis=1)
 
 
 def wf_ols(X: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -267,13 +276,13 @@ def main() -> int:
     print(f"panel: n={len(d)}  train0={TRAIN0}  refit_every={REFIT_EVERY}d  embargo={EMBARGO}d")
 
     pred_har = wf_ols(Xhar, y)
-    crps_har = gaussian_crps(y, pred_har, _rolling_sigma(y, pred_har))
+    crps_har = grid_crps(y, pred_har, _rolling_sigma(y, pred_har))
 
     pred_vix = wf_ols(Xvix, y)
-    crps_vix = gaussian_crps(y, pred_vix, _rolling_sigma(y, pred_vix))
+    crps_vix = grid_crps(y, pred_vix, _rolling_sigma(y, pred_vix))
 
     pred_mlp, mlp_params = wf_mlp(Xvix, y)
-    crps_mlp = gaussian_crps(y, pred_mlp, _rolling_sigma(y, pred_mlp))
+    crps_mlp = grid_crps(y, pred_mlp, _rolling_sigma(y, pred_mlp))
 
     crps_gbm, _ = wf_qgb(Xvix, y)
 

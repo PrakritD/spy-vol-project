@@ -26,7 +26,7 @@ The 21-month OPRA options sub-study uses `src/spyvol/features/`, `src/spyvol/ing
 
 Every predictor at `t` uses only information available at or before the close of `t`: same-day series (VIX close, GEX) enter with `shift(1)`, gamma is lagged for OCC's T-1 open interest, and FINRA short interest enters at settlement + 15 calendar days plus `shift(1)`.
 
-Enforcement is executable in CI (`tests/test_strategy.py`, `tests/test_forecast_bench.py`, `tests/test_crowding.py`, `tests/test_vix_futures_curve.py`, `tests/test_vix_futures_term_pca.py`): raw inputs are perturbed strictly in the future tail and all earlier positions/predictions must remain byte-identical, paired with injected-peek positive controls confirming the gate fires when look-ahead is introduced.
+Enforcement is executable in CI (`tests/test_strategy.py`, `tests/test_forecast_bench.py`, `tests/test_crowding.py`, `tests/test_vix_futures_curve.py`, `tests/test_vix_futures_term_pca.py`, `tests/test_term_pca_oos.py`): raw inputs are perturbed strictly in the future tail and all earlier positions/predictions must not change, paired with injected-peek positive controls confirming the gate fires when look-ahead is introduced.
 
 ## GEX dealer convention
 

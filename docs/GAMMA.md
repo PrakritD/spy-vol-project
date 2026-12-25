@@ -58,7 +58,7 @@ Short-gamma days print much higher realized volatility in every era (p ≈ 0). T
 
 ### 5a. The 21-month OPRA window: null across six formulations
 
-On 2024-08 to 2026-03 (415 days, one calm regime), signed OPRA gamma added zero incremental skill beyond VIX/HAR across six formulations: level, intraday range (pinning), mean-reversion, downside tails, regime direction, and by-strike profile shape. The by-strike profile features overfit and degraded out-of-sample CRPS. Because that sample had few stress days, I moved to the 15-year series before concluding the effect was zero. Details: `src/spyvol/results/phase0*.py`.
+On 2024-08 to 2026-03 (415 days, one calm regime), signed OPRA gamma added zero incremental skill beyond VIX/HAR across six formulations: level, intraday range (pinning), mean-reversion, downside tails, regime direction, and by-strike profile shape. The by-strike profile features overfit and degraded out-of-sample CRPS. Because that sample had few stress days, I moved to the 15-year series before concluding the effect was zero. Code: `src/spyvol/gamma/opra_*.py`.
 
 ![21-month sub-study: no incremental skill across six formulations](../results/figures/gamma_null_summary.png)
 
@@ -99,8 +99,8 @@ On the same 21-month OPRA option chain (415 days, 265 OOS), I also tested 25-del
 
 ## 6. Summary
 
-1. **Power vs absence:** On the calm 21-month OPRA window (415 days), gamma looked completely absent across all six formulations. Extending to 15 years (3,219 OOS days) recovered a statistically real, gamma-specific increment (gamma-only DM p = 0.001; survives DIX and VIX+ΔVIX controls), showing the short sample was underpowered for a sub-1% effect.
-2. **Economic irrelevance at daily frequency:** Because 97.8% of gamma's log-RV variance is already inside VIX/HAR (incremental dCRPS ≈ +0.002 on baseline ~0.22, ΔAUC +0.007), every trading overlay built on it loses money after friction (`STRATEGY.md` §4b). Two practical constraints explain the small size: dealers pricing VIX are the same participants hedging gamma, and daily bars average over intraday hedging flows. Testing intraday data with an independent gamma reconstruction would be the only meaningful next test of the mechanism.
+1. **Power vs absence:** On the calm 21-month OPRA window (415 days), gamma showed no effect in any of the six formulations. Extending to 15 years (3,219 OOS days) recovered a statistically real, gamma-specific increment (gamma-only DM p = 0.001; survives DIX and VIX+ΔVIX controls), showing the short sample was underpowered for a sub-1% effect.
+2. **Economic irrelevance at daily frequency:** Because 97.8% of gamma's explanatory power for log-RV is already inside VIX/HAR (incremental dCRPS ≈ +0.002 on baseline ~0.22, ΔAUC +0.007), every trading overlay built on it loses money after friction (`STRATEGY.md` §4b). Two practical constraints explain the small size: dealers pricing VIX are the same participants hedging gamma, and daily bars average over intraday hedging flows. Testing intraday data with an independent gamma reconstruction would be the only meaningful next test of the mechanism.
 3. **Separate nulls and cross-study search:** Put-call skew underperformed HAR+VIX on the 21-month OPRA sample (`src/spyvol/gamma/opra_skew.py`). A pre-registered study of ETP short-interest crowding also returned a null (`docs/CROWDING.md`), and [`docs/CROWDING.md`](CROWDING.md) §6 notes the cross-study multiple-testing caveat that applies across all results in this repo.
 
 ## 7. Reproduce

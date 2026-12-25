@@ -1,4 +1,4 @@
-"""Cross-vehicle generalization for the VRP-carry rule (STRATEGY.md §5).
+"""Cross-vehicle generalization for the VRP-carry rule (ROBUSTNESS.md).
 
 Runs the IDENTICAL zero-parameter contango rule (short when VIX < VIX3M, flat otherwise,
 `carry.backtest.contango_flag`) on three other vol ETPs, unmodified, at the same fixed

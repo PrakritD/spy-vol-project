@@ -37,6 +37,14 @@ def test_cornish_fisher_var_es_matches_gaussian_var_when_skew_kurt_zero():
     np.testing.assert_allclose(var_cf, var_gaussian, rtol=1e-9)
 
 
+def test_cornish_fisher_negative_skew_raises_var():
+    r = np.random.default_rng(0).normal(0.0, 0.01, 5000)
+    base, _ = RT.cornish_fisher_var_es(r, skew=0.0, kurt=0.0)
+    left, _ = RT.cornish_fisher_var_es(r, skew=-0.5, kurt=0.0)
+    right, _ = RT.cornish_fisher_var_es(r, skew=0.5, kurt=0.0)
+    assert left > base > right
+
+
 def test_es_at_least_as_extreme_as_var_synthetic():
     rng = np.random.default_rng(1)
     # A fat-left-tailed synthetic series (mixture of normals), the shape this

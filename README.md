@@ -21,7 +21,7 @@ A side project on one trade and the ideas meant to improve it. The trade shorts 
 |---|---|---|
 | Does the basic trade work? | It earns a premium with shallower drawdowns, but no measurable alpha. | [Strategy](docs/STRATEGY.md) |
 | Does dealer gamma predict volatility? | Yes, but 97.8% of what it knows is already in the VIX and recent volatility. | [Gamma](docs/GAMMA.md) |
-| Can machine learning forecast volatility better? | Gradient boosting beats the standard model by 2.9%. A small neural network loses by 4.2%. | [Forecasting](docs/FORECASTING.md) |
+| Can machine learning forecast volatility better? | No. Gradient boosting only ties the standard model, and a small neural network is 4.2% worse. | [Forecasting](docs/FORECASTING.md) |
 | Does the futures curve give a better position size? | It looked excellent on 2010–2013 data, then failed a pre-registered test on 2014–2026: Sharpe 0.03 against 0.49. | [Futures](docs/FUTURES.md) |
 | Does crowding in the trade cause the blowups? | Not that public short-interest data can show. Two of four pre-registered predictions failed, and a placebo explained a third. | [Crowding](docs/CROWDING.md) |
 
